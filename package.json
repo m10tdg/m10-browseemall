@@ -1,0 +1,25 @@
+{
+  "name": "m10-browseemall",
+  "private": true,
+  "version": "1.0.0",
+  "description": "M10 BrowseEmAll - cross-browser live, compare, visual, analytics, recorder and Selenium Grid service",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @m10/bea-core && npm run build -w @m10/bea-api && npm run build:extension",
+    "build:extension": "node extension/build.mjs",
+    "dev": "npm run build -w @m10/bea-core && npm run dev -w @m10/bea-api",
+    "start": "npm run start -w @m10/bea-api",
+    "db:generate": "npm run db:generate -w @m10/bea-api",
+    "db:migrate": "npm run db:migrate -w @m10/bea-api",
+    "browsers:install": "npx playwright install chromium firefox webkit",
+    "test": "npm run test -w @m10/bea-core && npm run test -w @m10/bea-api",
+    "typecheck": "npm run typecheck -w @m10/bea-core && npm run typecheck -w @m10/bea-api"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "M10 BrowseEmAll Recorder",
+  "short_name": "M10 Recorder",
+  "version": "1.0.0",
+  "description": "Record robust cross-browser tests in your own browser and save them to M10 BrowseEmAll.",
+  "permissions": ["storage", "scripting", "tabs", "webNavigation"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "M10 Recorder" },
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_start", "all_frames": false }
+  ]
+}

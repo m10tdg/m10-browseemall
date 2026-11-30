@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { font: 13px/1.4 Inter, Arial, sans-serif; width: 300px; margin: 0; color: #111827; }
+      header { background: #4C6EF5; color: #fff; padding: 10px 14px; font-weight: 600; }
+      main { padding: 12px 14px; display: grid; gap: 8px; }
+      label { font-size: 11px; color: #6B7280; display: grid; gap: 3px; }
+      input { border: 1px solid #E5E7EB; border-radius: 8px; padding: 6px 8px; font: inherit; }
+      button { border: 0; border-radius: 8px; padding: 8px; font: inherit; cursor: pointer; color: #fff; background: #4C6EF5; width: 100%; }
+      button.stop { background: #FA5252; }
+      button.secondary { background: #495057; }
+      .muted { color: #6B7280; font-size: 12px; }
+      .err { color: #E03131; font-size: 12px; }
+      .ok { color: #2F9E44; font-size: 12px; }
+      details { border-top: 1px solid #F1F3F5; padding-top: 6px; display: grid; gap: 6px; }
+    </style>
+  </head>
+  <body>
+    <header>M10 BrowseEmAll Recorder</header>
+    <main>
+      <div id="idle">
+        <label>Test name <input id="name" placeholder="Checkout flow" /></label>
+        <button id="start" style="margin-top: 8px">Start recording this tab</button>
+      </div>
+      <div id="rec" hidden>
+        <div><b id="recName"></b></div>
+        <div class="muted"><span id="count">0</span> steps recorded. Use the toolbar on the page to add assertions.</div>
+        <button id="stop" class="stop" style="margin-top: 8px">Stop and save to M10</button>
+      </div>
+      <div id="msg"></div>
+      <details>
+        <summary class="muted">Connection</summary>
+        <label>API URL <input id="apiUrl" placeholder="http://localhost:4007" /></label>
+        <label>Access token <input id="token" type="password" placeholder="Copy from M10 Test Recorder" /></label>
+        <button id="save" class="secondary">Save connection</button>
+      </details>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

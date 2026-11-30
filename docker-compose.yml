@@ -1,0 +1,80 @@
+# M10 BrowseEmAll — local infrastructure.
+#   docker compose up -d                       → PostgreSQL + Selenium Grid (hub + Chrome node)
+#   docker compose --profile full-grid up -d   → also Firefox and Edge nodes (needs ~6 GB for Docker)
+#   docker compose --profile app up -d         → also runs the API in a container
+# Each browser node needs about 1-1.5 GB while a session runs; on machines with 8 GB RAM run one node.
+name: m10-browseemall
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: m10
+      POSTGRES_PASSWORD: m10-browseemall
+      POSTGRES_DB: m10_browseemall
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U m10 -d m10_browseemall"]
+      interval: 5s
+      retries: 10
+
+  selenium-hub:
+    image: selenium/hub:4.52.0
+    environment:
+      SE_REGISTRATION_SECRET: ${SELENIUM_REGISTRATION_SECRET:-m10-grid-secret}
+    ports:
+      - "127.0.0.1:4444:4444"
+
+  chrome-node:
+    image: selenium/node-chrome:4.52.0
+    shm_size: 2gb
+    depends_on: [selenium-hub]
+    environment: &node-env
+      SE_EVENT_BUS_HOST: selenium-hub
+      SE_EVENT_BUS_PUBLISH_PORT: 4442
+      SE_EVENT_BUS_SUBSCRIBE_PORT: 4443
+      SE_NODE_MAX_SESSIONS: ${SELENIUM_NODE_MAX_SESSIONS:-1}
+      SE_NODE_OVERRIDE_MAX_SESSIONS: "true"
+      # No VNC server: saves memory and CPU; tests run without a viewer.
+      SE_START_VNC: "false"
+      SE_REGISTRATION_SECRET: ${SELENIUM_REGISTRATION_SECRET:-m10-grid-secret}
+
+  firefox-node:
+    profiles: [full-grid]
+    image: selenium/node-firefox:4.52.0
+    shm_size: 2gb
+    depends_on: [selenium-hub]
+    environment: *node-env
+
+  edge-node:
+    profiles: [full-grid]
+    image: selenium/node-edge:4.52.0
+    shm_size: 2gb
+    depends_on: [selenium-hub]
+    environment: *node-env
+
+  api:
+    profiles: [app]
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://m10:m10-browseemall@postgres:5432/m10_browseemall
+      JWT_SECRET: ${JWT_SECRET:-}  # must match the M10 auth-service
+      SELENIUM_GRID_URL: http://selenium-hub:4444
+      SELENIUM_REGISTRATION_SECRET: ${SELENIUM_REGISTRATION_SECRET:-m10-grid-secret}
+      EDGE_CHANNEL: ""
+      STORAGE_DIR: /data/storage
+      NODE_ENV: production
+    ports:
+      - "127.0.0.1:4007:4007"
+    volumes:
+      - artifacts:/data/storage
+
+volumes:
+  pgdata:
+  artifacts:
