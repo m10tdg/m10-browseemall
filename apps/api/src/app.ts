@@ -13,6 +13,7 @@ import { gridRoutes } from "./modules/grid/routes.js";
 import { liveRoutes } from "./modules/live/routes.js";
 import { recorderRoutes } from "./modules/recorder/routes.js";
 import { dashboardRoutes } from "./modules/dashboard/routes.js";
+import { logsRoutes } from "./modules/logs/routes.js";
 import { statsRoutes } from "./modules/stats/routes.js";
 import { visualRoutes } from "./modules/visual/routes.js";
 
@@ -72,6 +73,7 @@ export async function buildApp() {
 
   await app.register(statsRoutes);
   await app.register(dashboardRoutes);
+  await app.register(logsRoutes);
   await app.register(liveRoutes);
   await app.register(compareRoutes);
   await app.register(visualRoutes);
