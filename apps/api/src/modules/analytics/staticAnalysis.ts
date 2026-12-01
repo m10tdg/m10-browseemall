@@ -122,6 +122,11 @@ function textContent(n: P5Node): string {
   return (n.childNodes ?? []).map(textContent).join("");
 }
 
+// parse5 nodes hold a parentNode back-reference, so never JSON.stringify them — walk instead.
+function hasDescendantAttr(n: P5Node, name: string): boolean {
+  return (n.childNodes ?? []).some((c) => attr(c, name) !== undefined || hasDescendantAttr(c, name));
+}
+
 export function analyzeHtml(html: string, url: string, targets: Targets): AnalyticsIssue[] {
   const issues: AnalyticsIssue[] = [];
   const parseErrors = new Map<string, AnalyticsIssue>();
@@ -170,7 +175,7 @@ export function analyzeHtml(html: string, url: string, targets: Targets): Analyt
           if (attr(n, "alt") === undefined) imgNoAlt++;
           break;
         case "a":
-          if (attr(n, "href") !== undefined && !textContent(n).trim() && !attr(n, "aria-label") && !attr(n, "title") && !JSON.stringify(n.childNodes ?? []).includes('"alt"')) emptyLinks++;
+          if (attr(n, "href") !== undefined && !textContent(n).trim() && !attr(n, "aria-label") && !attr(n, "title") && !hasDescendantAttr(n, "alt")) emptyLinks++;
           break;
         case "label": {
           const f = attr(n, "for");
