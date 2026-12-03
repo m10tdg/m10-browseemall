@@ -75,6 +75,9 @@ export class LiveSession {
   private steps: Step[] = [];
   private saveTimer: NodeJS.Timeout | null = null;
   private mode = "paused";
+  private pendingWheel: Extract<ClientMessage, { t: "wheel" }> | null = null;
+  private lastQueuedWheel = false;
+  private mousePos = { x: -1, y: -1 };
 
   constructor(id: string, opts: CreateSessionOptions, private readonly manager: SessionManager) {
     this.id = id;
@@ -284,7 +287,31 @@ export class LiveSession {
   }
 
   enqueue(msg: ClientMessage): void {
-    this.queue = this.queue.then(() => this.handle(msg)).catch((err) => this.broadcast({ t: "error", message: errorMessage(err).split("\n")[0] }));
+    if (msg.t === "wheel") {
+      // Merge into the wheel that is still waiting in the queue (only if nothing else was queued after it),
+      // so bursts of scroll input collapse into one step instead of building a backlog.
+      if (this.pendingWheel && this.lastQueuedWheel) {
+        this.pendingWheel.x = msg.x;
+        this.pendingWheel.y = msg.y;
+        this.pendingWheel.dx += Number(msg.dx) || 0;
+        this.pendingWheel.dy += Number(msg.dy) || 0;
+        return;
+      }
+      const wheel = { ...msg, dx: Number(msg.dx) || 0, dy: Number(msg.dy) || 0 };
+      this.pendingWheel = wheel;
+      this.lastQueuedWheel = true;
+      this.run(() => {
+        if (this.pendingWheel === wheel) this.pendingWheel = null;
+        return this.handle(wheel);
+      });
+      return;
+    }
+    this.lastQueuedWheel = false;
+    this.run(() => this.handle(msg));
+  }
+
+  private run(fn: () => Promise<void>): void {
+    this.queue = this.queue.then(fn).catch((err) => this.broadcast({ t: "error", message: errorMessage(err).split("\n")[0] }));
   }
 
   // ── Input & commands ────────────────────────────────────────────────────
@@ -301,14 +328,20 @@ export class LiveSession {
         const x = this.clamp(msg.x, this.viewport.width);
         const y = this.clamp(msg.y, this.viewport.height);
         await page.mouse.move(x, y);
+        this.mousePos = { x, y };
         if (msg.a === "down") await page.mouse.down({ button: msg.button ?? "left", clickCount: msg.clickCount ?? 1 });
         if (msg.a === "up") await page.mouse.up({ button: msg.button ?? "left", clickCount: msg.clickCount ?? 1 });
         break;
       }
-      case "wheel":
-        await page.mouse.move(this.clamp(msg.x, this.viewport.width), this.clamp(msg.y, this.viewport.height));
+      case "wheel": {
+        const x = this.clamp(msg.x, this.viewport.width);
+        const y = this.clamp(msg.y, this.viewport.height);
+        // Skip the extra round trip when the pointer has not moved since the last input.
+        if (x !== this.mousePos.x || y !== this.mousePos.y) await page.mouse.move(x, y);
+        this.mousePos = { x, y };
         await page.mouse.wheel(Number(msg.dx) || 0, Number(msg.dy) || 0);
         break;
+      }
       case "key":
         try {
           if (msg.a === "down") await page.keyboard.down(msg.key === " " ? "Space" : msg.key);
