@@ -5,7 +5,7 @@ import type { BrowserContext, BrowserContextOptions, CDPSession, Frame, Page } f
 import type { WebSocket } from "ws";
 import type { Locator, Step } from "@m10/bea-core";
 import { PAGE_BUNDLE } from "@m10/bea-core/page-bundle";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { config } from "../../config.js";
 import { db, schema } from "../../db/client.js";
 import { newContext, type BrowserName, type Viewport } from "../../lib/browsers.js";
@@ -605,6 +605,14 @@ export class SessionManager {
       .update(schema.liveSessions)
       .set({ status: "closed", endedAt: new Date(), durationMs: Date.now() - s.startedAt })
       .where(eq(schema.liveSessions.id, id));
+    // A comparison ends when its last browser closes, however that happened (idle timeout,
+    // maximum duration, all tabs closed), not only through DELETE /compare/:id.
+    if (s.compareGroupId && this.forGroup(s.compareGroupId).length === 0) {
+      await db
+        .update(schema.compareGroups)
+        .set({ status: "closed", endedAt: new Date() })
+        .where(and(eq(schema.compareGroups.id, s.compareGroupId), eq(schema.compareGroups.status, "active")));
+    }
   }
 
   private async reap(): Promise<void> {

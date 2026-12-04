@@ -19,6 +19,10 @@ COPY --from=build /app/packages/core/dist packages/core/dist
 COPY --from=build /app/apps/api/package.json apps/api/
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY --from=build /app/apps/api/drizzle apps/api/drizzle
+# Microsoft Edge is not part of the Playwright image; install it so EDGE_CHANNEL=msedge works.
+RUN npx playwright install --with-deps msedge && rm -rf /var/lib/apt/lists/*
+# Artifacts volume mount point, owned by the runtime user (new volumes copy this ownership).
+RUN mkdir -p /data/storage && chown pwuser:pwuser /data/storage
 USER pwuser
 EXPOSE 4007
 CMD ["node", "apps/api/dist/index.js"]
